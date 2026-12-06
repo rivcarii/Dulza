@@ -18,7 +18,7 @@
   const POSTRES = {
     torta: { ids: ['mvd4dk6ghaihm'], re: /chocolate/i, lines: ['Torta de', 'chocolate'], short: 'Torta de chocolate', frase: '¡Antójate de chocolate!', bg: '#FDE4C9', ink: '#5A2E1B', sombra: '#E2A24C' },
     flan: { ids: ['mvd4eiqtpry6w'], re: /flan/i, lines: ['Flan de', 'caramelo'], short: 'Flan', frase: '¡Suavecito y con caramelo!', bg: '#FEEFC4', ink: '#8A4A10', sombra: '#E2A24C' },
-    napolitano: { ids: ['mvd4ljtu5my38'], re: /napolitano/i, lines: ['Napolitano'], short: 'Napolitano', frase: '¡Fresco, cremoso y con fresas!', bg: '#FDD9E5', ink: '#C4165F', sombra: '#FF8FBB' },
+    napolitano: { ids: ['mvd4ljtu5my38'], re: /napolitano/i, lines: ['Napolitano'], short: 'Napolitano', frase: '¡Cremoso, con galletas y chantilly!', bg: '#FDD9E5', ink: '#C4165F', sombra: '#FF8FBB' },
   };
   const ORDEN = ['torta', 'flan', 'napolitano'];
   const SLUG = { torta: 'torta-chocolate', flan: 'flan', napolitano: 'napolitano' };

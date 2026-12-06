@@ -164,7 +164,7 @@ ${tag}</svg>`;
     'Porción de fresa', 'Porción de chocolate', 'Porción de frutos rojos', 'Porción de caramelo', 'Porción red velvet con fresa', 'Porción de galleta', 'Porción de chocolate crocante', 'Porción de frutas',
     'Flan', 'Brownie', 'Brownie con crema', 'Cupcake rosa', 'Cupcake de chocolate', 'Cupcake de fresa', 'Cupcake de galleta', 'Cupcake de mora',
     'Helado de fresa', 'Helado de chocolate', 'Helado rosa', 'Helado de galleta', 'Copa de helado', 'Vaso de fresas con crema', 'Vaso de crema', 'Vaso de chocolate',
-    'Batido rosa', 'Paleta de chocolate', 'Paleta rosa', 'Paleta de chocolate con perlas', 'Paleta de fresa', 'Postre de frutas en vaso', 'Postre de mango', 'Postre de galleta',
+    'Batido rosa', 'Paleta de chocolate', 'Paleta rosa', 'Paleta de chocolate con perlas', 'Paleta de fresa', 'Postre de frutas en vaso', 'Napolitano', 'Postre de galleta',
     'Ensalada de frutas', 'Copa de frutas',
     'Galletas apiladas', 'Galleta con chispas', 'Galleta de corazón de chocolate', 'Sándwich de galleta', 'Galleta de colores', 'Galleta glaseada', 'Galleta de mantequilla', 'Galleta de corazón rosa', 'Galleta de chocolate glaseada', 'Galletas de chocolate',
   ];
