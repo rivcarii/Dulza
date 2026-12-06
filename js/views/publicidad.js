@@ -83,7 +83,7 @@
         out.push({ id: `post-${pre}p-${p.id}`, fmt: 'post', kind: 'gen', pid: p.id, t, get title() { return title(); } });
       });
     });
-    return out;
+    return out.concat(cobroPiezas());
   }
   Object.defineProperty(D, 'PUBLICIDAD', { get: piezas, configurable: true });
 
@@ -105,7 +105,7 @@
     ...nuevos().map((p) => ({ name: p.name, pr: preciosDe(p), p })),
   ];
   const phone = () => String(D.data.settings.phone || '').trim();
-  const available = (pz) => (pz.kind === 'postre' ? !!precios(pz.k) : pz.kind === 'gen' ? sells(byId(pz.pid)) : menu().length > 0);
+  const available = (pz) => (pz.kind === 'cobro' ? true : pz.kind === 'postre' ? !!precios(pz.k) : pz.kind === 'gen' ? sells(byId(pz.pid)) : menu().length > 0);
   // Firma de lo que cambia el dibujo: si cambian postres, precios, nombre o el WhatsApp, se vuelve a dibujar
   const firma = () => JSON.stringify([menu().map((x) => [x.name, x.pr, x.p && x.p.emoji]), phone(), D.data.settings.name]);
 
@@ -698,7 +698,122 @@
     }
   }
 
-  const DRAW = { postre: drawPostre, menuC: drawMenuC, menuV: drawMenuV, volante: drawVolante, fest: drawFest, gen: drawGen };
+  /* ---------- Recordatorios de pago para estados e historias ----------
+     Son GENERALES a propósito: se ven en el estado de todos los contactos, así que nunca llevan nombres ni valores
+     (exponer a quien debe está prohibido; en Colombia, Ley 2300 de 2023). El saldo de cada cliente va por su chat,
+     con «Recordar pago» en Cobros. En temporada, Dulce sale con el vestuario de la festividad. */
+  const COBROS = {
+    carino: {
+      expr: 4,
+      temp: 'busto', // pose de Dulce en temporada (temporadas/<id>/busto|hola|personaje.png)
+      titulo: ['Recordatorio', 'con cariño'],
+      texto: 'Si tienes un saldo pendiente con nosotros, ponte al día cuando puedas.',
+      nota: 'Escríbenos y te contamos cuánto es',
+    },
+    pregunta: {
+      expr: 7,
+      temp: 'hola',
+      titulo: ['¿Tienes una cuenta', 'pendiente?'],
+      texto: 'Escríbenos por WhatsApp y te decimos tu saldo al instante.',
+      nota: 'Paga por el medio que prefieras',
+    },
+    fecha: {
+      expr: 9,
+      temp: 'personaje',
+      titulo: ['¡Ponte al día', 'este mes!'],
+      tituloNavidad: ['¡Cierra el año', 'al día!'],
+      texto: 'Si tienes pagos pendientes, este es un buen momento para ponerte al día.',
+      nota: 'Así seguimos endulzando tus días',
+    },
+    gracias: {
+      expr: 16,
+      temp: 'hola',
+      titulo: ['¡Gracias por', 'estar al día!'],
+      texto: 'A quienes pagan a tiempo: gracias por apoyar este emprendimiento hecho con amor.',
+      nota: 'Tu confianza nos endulza la vida',
+    },
+  };
+  const tituloCobro = (v, t) => (t === 'navidad' && COBROS[v].tituloNavidad) || COBROS[v].titulo;
+  const cobroPiezas = () => {
+    const t = temporadaHoy();
+    return Object.keys(COBROS).map((v) => ({
+      id: `historia-cobro-${v}${t ? '-' + t : ''}`,
+      fmt: 'historia',
+      kind: 'cobro',
+      cobro: true,
+      v,
+      t,
+      get title() { return tituloCobro(v, t).join(' '); },
+    }));
+  };
+
+  async function drawCobro(c, pz) {
+    const V = COBROS[pz.v];
+    const F = pz.t ? FEST[pz.t] : null;
+    const W = 1080, H = 1920;
+    const bg = F ? FEST_BG[pz.t] : NORMAL.bg;
+    const ink = F ? F.ink : NORMAL.ink;
+    const sombra = F ? F.sombra : NORMAL.sombra;
+    const acento = F ? F.acento : '#FF3D8B';
+    const dulce = await img(F ? `assets/brand/gpt/temporadas/${pz.t}/${V.temp}.png` : `assets/brand/gpt/v3/expresiones/expresion-${String(V.expr).padStart(2, '0')}.png`).catch(() => null);
+    fillBg(c, W, H, bg[0], bg[1]);
+    confeti(c, W, H, F ? ['#FFFFFF', F.acento, F.sub] : NORMAL.deco, [...pz.v].reduce((a, ch) => a + ch.charCodeAt(0), 11));
+
+    await marca(c, 540, 36, 210, { t: pz.t, color: ink, shadow: sombra });
+    const titulo = tituloCobro(pz.v, pz.t);
+    titulo.forEach((l, i) => txt(c, l, 540, 380 + i * 112, { font: TITAN(i ? 112 : 92), color: i ? acento : ink, shadow: [0, 6, sombra], maxW: 980 }));
+
+    // Dulce en el centro, con un brillo suave detrás
+    const cy = 880, R = 330;
+    const glow = c.createRadialGradient(540, cy, R * 0.2, 540, cy, R * 1.4);
+    glow.addColorStop(0, 'rgba(255,255,255,0.65)');
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = glow;
+    c.fillRect(540 - R * 1.5, cy - R * 1.5, R * 3, R * 3);
+    if (dulce) {
+      const s = Math.min(720 / dulce.width, 660 / dulce.height);
+      const dw = dulce.width * s, dh = dulce.height * s;
+      c.drawImage(dulce, 540 - dw / 2, 1210 - dh, dw, dh);
+    }
+    // corazones a los lados
+    [[170, 640, 54, -0.3], [910, 700, 44, 0.25], [880, 1090, 36, 0.1], [200, 1060, 40, -0.15]].forEach(([x, y, s, r]) => corazon(c, x, y, s, r, acento, sombra));
+
+    // tarjeta con el mensaje
+    const cx = 90, cw = 900;
+    c.font = NUNITO(50);
+    const lines = wrapLines(c, V.texto, cw - 90, 3);
+    const ch = 70 + lines.length * 66 + 70;
+    caja(c, cx, 1250, cw, ch, { sombra: F ? F.sombra : '#C4165F' });
+    lines.forEach((l, i) => txt(c, l, 540, 1250 + 92 + i * 66, { font: NUNITO(50), color: '#5A2E1B', maxW: cw - 70 }));
+    txt(c, V.nota, 540, 1250 + 92 + lines.length * 66 + 8, { font: NUNITO(36, 700), color: '#8F4DFF', maxW: cw - 70 });
+
+    const n = phone();
+    cta(c, 150, Math.min(1760, 1250 + ch + 110), 780, 110, n ? [`WhatsApp ${n}`] : ['Escríbenos por WhatsApp'], 46);
+  }
+  // Corazón relleno con sombra dura (para adornar los recordatorios)
+  function corazon(c, x, y, s, rot, color, sombra) {
+    const path = () => {
+      c.beginPath();
+      c.moveTo(0, s * 0.35);
+      c.bezierCurveTo(-s * 0.9, -s * 0.25, -s * 0.45, -s * 0.95, 0, -s * 0.45);
+      c.bezierCurveTo(s * 0.45, -s * 0.95, s * 0.9, -s * 0.25, 0, s * 0.35);
+      c.closePath();
+    };
+    c.save();
+    c.translate(x, y);
+    c.rotate(rot);
+    c.translate(0, s * 0.12);
+    path();
+    c.fillStyle = sombra;
+    c.fill();
+    c.translate(0, -s * 0.12);
+    path();
+    c.fillStyle = color;
+    c.fill();
+    c.restore();
+  }
+
+  const DRAW = { postre: drawPostre, menuC: drawMenuC, menuV: drawMenuV, volante: drawVolante, fest: drawFest, gen: drawGen, cobro: drawCobro };
 
   // Dibuja la pieza a la escala pedida (1 = tamaño real) y devuelve el canvas
   async function render(pz, scale = 1) {
@@ -775,6 +890,12 @@
       const pr = preciosDe(p);
       return `${pz.t ? FEST[pz.t].emoji + ' ' : ''}${p.name} de ${D.data.settings.name || 'Dulza'}: ${pr.contado}${pr.plazo ? ` de contado o ${pr.plazo} a plazo` : ''}. ${pide} 💖`;
     }
+    if (pz.kind === 'cobro') {
+      const escribe = n ? `Escríbenos por WhatsApp: ${n}` : 'Escríbenos por WhatsApp';
+      return pz.v === 'gracias'
+        ? `¡Gracias por estar al día con ${D.data.settings.name || 'Dulza'}! 💖`
+        : `Recordatorio con cariño de ${D.data.settings.name || 'Dulza'} 💖 Si tienes un saldo pendiente, ${escribe.charAt(0).toLowerCase() + escribe.slice(1)}`;
+    }
     return `${D.data.settings.name || 'Dulza'} · postres hechos con amor 💖 ${pide}`;
   };
 
@@ -829,8 +950,9 @@
   };
   const st = (D.ui.state.publicidad = { f: '', o: null });
   const FORMATOS = [['', 'Todos'], ['historia', 'Historias y estados'], ['post', 'Publicaciones'], ['volante', 'Volantes']];
-  const ocasiones = () => [['', 'Todas'], ['siempre', '🧁 Todo el año'], ...FEST_LISTAS.map((t) => [t, `${FEST[t].emoji} ${FEST[t].name}`])];
-  const pasa = (pz) => (!st.f || pz.fmt === st.f) && (!st.o || (st.o === 'siempre' ? !pz.t : pz.t === st.o));
+  const ocasiones = () => [['', 'Todas'], ['siempre', '🧁 Todo el año'], ...FEST_LISTAS.map((t) => [t, `${FEST[t].emoji} ${FEST[t].name}`]), ['cobros', '💖 Recordar pagos']];
+  // los recordatorios de pago solo salen en «Todas» y en su propio filtro (no son publicidad de una festividad)
+  const pasa = (pz) => (!st.f || pz.fmt === st.f) && (!st.o || (st.o === 'cobros' ? pz.cobro : !pz.cobro && (st.o === 'siempre' ? !pz.t : pz.t === st.o)));
   const ratio = (pz) => `${FMT[pz.fmt].w} / ${FMT[pz.fmt].h}`;
 
   function gridHtml() {
